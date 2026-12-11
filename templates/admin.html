@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin Panel - Quản lý Đơn hàng AI</title>
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --primary: #2563eb;
+            --danger: #dc2626;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+        .topbar {
+            background: #0f172a;
+            color: #f8fafc;
+            padding: 14px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        .topbar h1 { margin: 0; font-size: 1.25rem; }
+        .topbar-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .topbar a, .topbar button {
+            color: #f8fafc;
+            background: #1e293b;
+            border: 1px solid #334155;
+            padding: 7px 12px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 0.86rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .topbar button.logout { background: #991b1b; border-color: #b91c1c; }
+        .container { max-width: 1240px; margin: 0 auto; padding: 24px 16px 48px; }
+        .grid-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+        }
+        .stat-label { font-size: 0.84rem; color: var(--muted); }
+        .stat-value { font-size: 1.55rem; font-weight: 700; margin-top: 4px; }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .card h2 { margin: 0 0 14px; font-size: 1.12rem; }
+        .alert-success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            font-weight: 500;
+        }
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            font-size: 0.9rem;
+        }
+        .status-pill {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 0.89rem; }
+        th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+        th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; }
+        .badge {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .badge-High { background: #fee2e2; color: #b91c1c; }
+        .badge-Medium { background: #fef3c7; color: #b45309; }
+        .badge-Low { background: #dcfce7; color: #15803d; }
+        .inline-form { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        select, input[type="text"] {
+            padding: 6px 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.84rem;
+        }
+        .btn {
+            border: none;
+            border-radius: 6px;
+            padding: 6px 10px;
+            color: #fff;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-save { background: #2563eb; }
+        .btn-ai { background: #0f766e; }
+        .btn-del { background: #dc2626; }
+        pre.log-box {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            overflow-x: auto;
+            max-height: 280px;
+            margin: 0;
+        }
+        pre.email-body {
+            white-space: pre-wrap;
+            font-family: inherit;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px;
+            margin: 6px 0 0;
+            font-size: 0.86rem;
+        }
+        .log-entry {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div>
+            <h1>Admin Portal — Hệ thống Đơn hàng AI</h1>
+            <div style="font-size: 0.82rem; color: #94a3b8;">Đăng nhập với tài khoản: <strong>{{ admin_user }}</strong></div>
+        </div>
+        <div class="topbar-actions">
+            <a href="/">Trang chính</a>
+            <a href="/docs" target="_blank">Swagger (/docs)</a>
+            <a href="/admin">Làm mới</a>
+            <form method="post" action="/admin/logout" style="margin: 0;">
+                <button type="submit" class="logout">Đăng xuất</button>
+            </form>
+        </div>
+    </header>
+
+    <div class="container">
+        {% if flash_message %}
+            <div class="alert-success">{{ flash_message }}</div>
+        {% endif %}
+
+        <section class="grid-stats">
+            <div class="stat-card">
+                <div class="stat-label">Tổng đơn hàng</div>
+                <div class="stat-value">{{ stats.total }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Đơn High</div>
+                <div class="stat-value" style="color: #b91c1c;">{{ stats.high }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Đơn Medium</div>
+                <div class="stat-value" style="color: #b45309;">{{ stats.medium }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Đơn Low</div>
+                <div class="stat-value" style="color: #15803d;">{{ stats.low }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Pending / Completed Logs</div>
+                <div class="stat-value">{{ stats.logs_count }}</div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Trạng thái Hệ thống & Cấu hình AI</h2>
+            <div class="status-grid">
+                <div class="status-pill"><strong>Database:</strong> {{ system_info.db_backend }}</div>
+                <div class="status-pill"><strong>ML Model:</strong> {{ system_info.ml_model }} (Acc: {{ system_info.ml_accuracy }})</div>
+                <div class="status-pill"><strong>OpenAI API:</strong> {{ system_info.openai_status }}</div>
+                <div class="status-pill"><strong>REST API Auth:</strong> X-API-Key {{ system_info.api_key_masked }}</div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Quản lý toàn bộ Đơn hàng</h2>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Khách hàng</th>
+                            <th>Mô tả sản phẩm</th>
+                            <th>Priority</th>
+                            <th>Status</th>
+                            <th>Thao tác Admin</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for order in orders %}
+                        <tr>
+                            <td>#{{ order.order_id }}</td>
+                            <td><strong>{{ order.customer_name }}</strong></td>
+                            <td>{{ order.product_description }}</td>
+                            <td><span class="badge badge-{{ order.priority }}">{{ order.priority }}</span></td>
+                            <td>{{ order.status }}</td>
+                            <td>
+                                <div class="inline-form">
+                                    <form method="post" action="/admin/orders/{{ order.order_id }}/update" class="inline-form">
+                                        <select name="priority">
+                                            <option value="High" {% if order.priority == 'High' %}selected{% endif %}>High</option>
+                                            <option value="Medium" {% if order.priority == 'Medium' %}selected{% endif %}>Medium</option>
+                                            <option value="Low" {% if order.priority == 'Low' %}selected{% endif %}>Low</option>
+                                        </select>
+                                        <select name="status">
+                                            <option value="Pending" {% if order.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                            <option value="Processing" {% if order.status == 'Processing' %}selected{% endif %}>Processing</option>
+                                            <option value="Completed" {% if order.status == 'Completed' %}selected{% endif %}>Completed</option>
+                                            <option value="Cancelled" {% if order.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-save">Lưu</button>
+                                    </form>
+                                    <form method="post" action="/admin/orders/{{ order.order_id }}/redraft">
+                                        <button type="submit" class="btn btn-ai">Soạn Email AI</button>
+                                    </form>
+                                    <form method="post" action="/admin/orders/{{ order.order_id }}/delete">
+                                        <button type="submit" class="btn btn-del">Xóa</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" style="text-align:center; color:#64748b;">Chưa có đơn hàng nào.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Nhật ký Email AI (OrderLogs)</h2>
+            {% for log in logs %}
+                <div class="log-entry">
+                    <div style="font-size: 0.83rem; color: #475569;">
+                        <strong>Log #{{ log.id }}</strong> · Đơn <strong>#{{ log.order_id }}</strong> ·
+                        Status: <strong>{{ log.status }}</strong> ·
+                        Model: <code>{{ log.model_used or 'N/A' }}</code>
+                    </div>
+                    {% if log.email_subject %}
+                        <div style="margin-top: 4px;"><strong>Subject:</strong> {{ log.email_subject }}</div>
+                    {% endif %}
+                    {% if log.email_content %}
+                        <pre class="email-body">{{ log.email_content }}</pre>
+                    {% endif %}
+                    {% if log.error_message %}
+                        <div style="font-size: 0.82rem; color: #b45309; margin-top: 4px;">Ghi chú: {{ log.error_message }}</div>
+                    {% endif %}
+                </div>
+            {% else %}
+                <p style="color:#64748b; margin:0;">Chưa có OrderLog nào.</p>
+            {% endfor %}
+        </section>
+
+        <section class="card">
+            <h2>System Runtime Logs (app.log gần nhất)</h2>
+            <pre class="log-box">{{ recent_logs }}</pre>
+        </section>
+    </div>
+</body>
+</html>

@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Hệ thống Quản lý & Phân loại Đơn hàng AI</title>
+    <style>
+        :root {
+            --bg: #f4f7fb;
+            --card: #ffffff;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --high-bg: #fee2e2;
+            --high-text: #b91c1c;
+            --med-bg: #fef3c7;
+            --med-text: #b45309;
+            --low-bg: #dcfce7;
+            --low-text: #15803d;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        h1 { margin: 0; font-size: 1.65rem; }
+        .subtitle { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+        .nav-links a {
+            display: inline-block;
+            padding: 8px 14px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-left: 6px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+        .stat-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+        }
+        .stat-label { font-size: 0.85rem; color: var(--muted); }
+        .stat-value { font-size: 1.6rem; font-weight: 700; margin-top: 4px; }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1.15fr 0.85fr;
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+        @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .card h2 { margin: 0 0 14px; font-size: 1.15rem; }
+        label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; }
+        input[type="text"], textarea, select {
+            width: 100%;
+            padding: 9px 11px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.94rem;
+            margin-bottom: 12px;
+            font-family: inherit;
+        }
+        textarea { resize: vertical; min-height: 82px; }
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        button {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 9px 16px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.92rem;
+        }
+        button:hover { background: var(--primary-hover); }
+        .btn-danger { background: #dc2626; padding: 6px 10px; font-size: 0.82rem; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-secondary { background: #475569; padding: 6px 10px; font-size: 0.82rem; }
+        .alert {
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 18px;
+            font-weight: 500;
+        }
+        .alert-success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+        .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+        .badge {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .badge-High { background: var(--high-bg); color: var(--high-text); }
+        .badge-Medium { background: var(--med-bg); color: var(--med-text); }
+        .badge-Low { background: var(--low-bg); color: var(--low-text); }
+        .badge-status { background: #e2e8f0; color: #334155; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+        th { color: var(--muted); font-weight: 600; font-size: 0.82rem; text-transform: uppercase; }
+        .inline-form { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+        .inline-form select { width: auto; margin: 0; padding: 5px 8px; font-size: 0.84rem; }
+        .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+        .filter-bar input, .filter-bar select { width: auto; min-width: 160px; margin: 0; }
+        .log-item {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 12px;
+            background: #f8fafc;
+        }
+        .log-meta { font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+        pre.email-body {
+            white-space: pre-wrap;
+            font-family: inherit;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin: 8px 0 0;
+            font-size: 0.88rem;
+        }
+        .prob-list { list-style: none; padding: 0; margin: 8px 0 0; font-size: 0.88rem; }
+        .prob-list li { margin-bottom: 4px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div>
+            <h1>Hệ thống Quản lý & Phân loại Đơn hàng Tự động</h1>
+            <div class="subtitle">FastAPI + SQLAlchemy + Scikit-learn (TF-IDF) + OpenAI BackgroundTasks</div>
+        </div>
+        <div class="nav-links">
+            <a href="/">Làm mới dữ liệu</a>
+            <a href="/admin">Admin Panel</a>
+            <a href="/docs" target="_blank">Swagger API (/docs)</a>
+            <a href="/health" target="_blank">Health Check</a>
+        </div>
+    </header>
+
+    {% if flash_message %}
+        <div class="alert alert-success">{{ flash_message }}</div>
+    {% endif %}
+    {% if error_message %}
+        <div class="alert alert-error">{{ error_message }}</div>
+    {% endif %}
+
+    <section class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Tổng đơn hàng</div>
+            <div class="stat-value">{{ stats.total }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Ưu tiên Cao (High)</div>
+            <div class="stat-value" style="color: var(--high-text);">{{ stats.high }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Ưu tiên Trung bình</div>
+            <div class="stat-value" style="color: var(--med-text);">{{ stats.medium }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Ưu tiên Thấp (Low)</div>
+            <div class="stat-value" style="color: var(--low-text);">{{ stats.low }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Email AI đã log</div>
+            <div class="stat-value">{{ stats.logs_count }}</div>
+        </div>
+    </section>
+
+    <div class="grid-2">
+        <section class="card">
+            <h2>Tạo đơn hàng mới</h2>
+            <form method="post" action="/ui/orders">
+                <label for="customer_name">Tên khách hàng</label>
+                <input id="customer_name" type="text" name="customer_name" placeholder="Ví dụ: Nguyễn Văn A" required>
+
+                <label for="product_description">Mô tả đơn hàng (AI sẽ phân tích nội dung này)</label>
+                <textarea id="product_description" name="product_description" placeholder="Ví dụ: Khẩn cấp: Giao gấp thiết bị server bị hỏng trong 2 giờ cho khách VIP" required></textarea>
+
+                <div class="row-2">
+                    <div>
+                        <label for="priority">Mức độ ưu tiên (Priority)</label>
+                        <select id="priority" name="priority">
+                            <option value="auto" selected>Tự động phân loại bằng AI ML</option>
+                            <option value="High">High (Cao - Tự soạn email)</option>
+                            <option value="Medium">Medium (Trung bình)</option>
+                            <option value="Low">Low (Thấp)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="status">Trạng thái (Status)</label>
+                        <select id="status" name="status">
+                            <option value="Pending" selected>Pending</option>
+                            <option value="Processing">Processing</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit">Lưu đơn hàng</button>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Thử nghiệm nhanh AI phân loại (ML)</h2>
+            <form method="post" action="/ui/predict">
+                <label for="predict_desc">Nhập mô tả sản phẩm / yêu cầu giao hàng</label>
+                <textarea id="predict_desc" name="product_description" placeholder="Ví dụ: Urgent medical delivery before 5 PM today" required>{{ prediction_preview.product_description if prediction_preview else '' }}</textarea>
+                <button type="submit">Dự đoán Priority</button>
+            </form>
+
+            {% if prediction_preview %}
+                <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
+                    <div>
+                        Kết quả dự đoán:
+                        <span class="badge badge-{{ prediction_preview.predicted_priority }}">
+                            {{ prediction_preview.predicted_priority }}
+                        </span>
+                        <span style="font-size: 0.82rem; color: var(--muted);">({{ prediction_preview.model_name }})</span>
+                    </div>
+                    <ul class="prob-list">
+                        {% for label, prob in prediction_preview.probabilities.items() %}
+                            <li><strong>{{ label }}:</strong> {{ (prob * 100) | round(1) }}%</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+
+    <section class="card">
+        <h2>Danh sách đơn hàng (Orders)</h2>
+        <form method="get" action="/" class="filter-bar">
+            <input type="text" name="q" value="{{ query_text }}" placeholder="Tìm khách hàng hoặc mô tả...">
+            <select name="priority">
+                <option value="">Tất cả Priority</option>
+                <option value="High" {% if priority_filter == 'High' %}selected{% endif %}>High</option>
+                <option value="Medium" {% if priority_filter == 'Medium' %}selected{% endif %}>Medium</option>
+                <option value="Low" {% if priority_filter == 'Low' %}selected{% endif %}>Low</option>
+            </select>
+            <select name="status">
+                <option value="">Tất cả Status</option>
+                <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+                <option value="Processing" {% if status_filter == 'Processing' %}selected{% endif %}>Processing</option>
+                <option value="Completed" {% if status_filter == 'Completed' %}selected{% endif %}>Completed</option>
+                <option value="Cancelled" {% if status_filter == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+            </select>
+            <button type="submit">Lọc</button>
+            <a href="/" style="font-size: 0.88rem; color: var(--muted); text-decoration: none;">Xóa lọc</a>
+        </form>
+
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Khách hàng</th>
+                        <th>Mô tả đơn hàng</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Cập nhật nhanh / Xóa</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for order in orders %}
+                    <tr>
+                        <td>#{{ order.order_id }}</td>
+                        <td><strong>{{ order.customer_name }}</strong></td>
+                        <td>{{ order.product_description }}</td>
+                        <td><span class="badge badge-{{ order.priority }}">{{ order.priority }}</span></td>
+                        <td><span class="badge badge-status">{{ order.status }}</span></td>
+                        <td>
+                            <div class="inline-form">
+                                <form method="post" action="/ui/orders/{{ order.order_id }}/update" class="inline-form">
+                                    <select name="priority">
+                                        <option value="High" {% if order.priority == 'High' %}selected{% endif %}>High</option>
+                                        <option value="Medium" {% if order.priority == 'Medium' %}selected{% endif %}>Medium</option>
+                                        <option value="Low" {% if order.priority == 'Low' %}selected{% endif %}>Low</option>
+                                    </select>
+                                    <select name="status">
+                                        <option value="Pending" {% if order.status == 'Pending' %}selected{% endif %}>Pending</option>
+                                        <option value="Processing" {% if order.status == 'Processing' %}selected{% endif %}>Processing</option>
+                                        <option value="Completed" {% if order.status == 'Completed' %}selected{% endif %}>Completed</option>
+                                        <option value="Cancelled" {% if order.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                                    </select>
+                                    <button type="submit" class="btn-secondary">Lưu</button>
+                                </form>
+                                <form method="post" action="/ui/orders/{{ order.order_id }}/delete">
+                                    <button type="submit" class="btn-danger">Xóa</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: var(--muted);">Chưa có đơn hàng nào.</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Nhật ký Email AI tự động (OrderLogs - High Priority)</h2>
+        {% for log in logs %}
+            <div class="log-item">
+                <div class="log-meta">
+                    <strong>Log #{{ log.id }}</strong> · Đơn hàng <strong>#{{ log.order_id }}</strong> ·
+                    Action: <code>{{ log.action }}</code> ·
+                    Trạng thái: <strong>{{ log.status }}</strong> ·
+                    Model: <code>{{ log.model_used or 'N/A' }}</code> ·
+                    Thời gian: {{ log.created_at.strftime('%Y-%m-%d %H:%M:%S UTC') if log.created_at else '' }}
+                </div>
+                {% if log.email_subject %}
+                    <div><strong>Subject:</strong> {{ log.email_subject }}</div>
+                {% endif %}
+                {% if log.email_content %}
+                    <pre class="email-body">{{ log.email_content }}</pre>
+                {% endif %}
+                {% if log.error_message %}
+                    <div style="margin-top: 6px; font-size: 0.82rem; color: #b45309;">
+                        Ghi chú: {{ log.error_message }}
+                    </div>
+                {% endif %}
+            </div>
+        {% else %}
+            <p style="color: var(--muted); margin: 0;">Chưa có log nào. Hãy tạo đơn hàng có Priority là <strong>High</strong> để kích hoạt BackgroundTask soạn email OpenAI.</p>
+        {% endfor %}
+    </section>
+
+    <section class="card">
+        <h2>Bảo mật API Key (REST API)</h2>
+        <p style="margin: 0; color: var(--muted); font-size: 0.9rem;">
+            Các endpoint API JSON (<code>GET/POST /orders</code>, <code>PUT/DELETE /orders/{order_id}</code>,
+            <code>POST /predict</code>, <code>GET /logs</code>) được bảo vệ bởi header <code>X-API-Key</code>.
+            Mở <a href="/docs">/docs</a> và bấm nút <strong>Authorize</strong> để kiểm thử trực tiếp với API key trong file <code>.env</code>.
+        </p>
+    </section>
+</div>
+</body>
+</html>
