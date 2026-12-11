@@ -49,19 +49,36 @@ Giá trị mặc định trong `.env`: `ita203-order-secret-key`.
 - `DELETE /orders/{order_id}`: Xóa đơn hàng.
 - `GET /logs`: Xem danh sách `OrderLogs`.
 
-## 4. Hướng dẫn triển khai lên Vercel & Supabase
+## 4. Triển khai lên Vercel và Supabase
 
-1. Tạo database trên **Supabase** và lấy chuỗi kết nối **Transaction Pooler (Supavisor - cổng `6543`)**:
-   ```
-   postgresql://postgres.<project-ref>:<db-password>@aws-0-<region>.pooler.supabase.com:6543/postgres?sslmode=require
-   ```
-2. Đưa thư mục `Asingment` lên GitHub repository (không commit file `.env`, đã cấu hình trong `.gitignore`).
-3. Import project vào **Vercel** (hoặc chạy `vercel --prod` từ thư mục `Asingment`).
-4. Cấu hình Environment Variables trên **Vercel Dashboard**:
-   - `DATABASE_URL`: Chuỗi kết nối Supabase Supavisor cổng `6543`.
-   - `OPENAI_API_KEY`: OpenAI API key thật (`sk-...`).
-   - `OPENAI_MODEL`: `gpt-4o-mini`
-   - `API_KEY`: Chuỗi bí mật bảo vệ REST API.
-5. Deploy và kiểm tra bằng link `.vercel.app/health` và `.vercel.app/docs`.
+Vercel tự nhận diện FastAPI từ `requirements.txt` và `main.py`. Không thêm cấu hình `builds` dùng builder `@vercel/python` kiểu cũ; `.python-version` chọn Python 3.12.
+
+1. Tạo database trên **Supabase**. Trong mục **Connect**, chọn **Transaction pooler** và dùng connection string cổng `6543`. Thay password placeholder bằng database password; nếu password có ký tự đặc biệt, URL-encode chúng.
+2. Đẩy mã nguồn lên GitHub. Repository cần có `main.py`, `requirements.txt`, `api/index.py` và `vercel.json` ở project root. Không commit `.env` hoặc bất kỳ secret nào.
+3. Trên Vercel chọn **Add New → Project**, import repository. Nếu các file trên nằm ngay ở repository root, giữ **Root Directory** mặc định (`./`); chỉ chọn thư mục con nếu file nằm bên trong thư mục đó.
+4. Vào **Project → Settings → Environment Variables** và thêm các biến sau cho môi trường **Production** (và Preview nếu cần):
+   - `DATABASE_URL`: Supabase Transaction Pooler connection string cổng `6543`.
+   - `OPENAI_API_KEY`: OpenAI API key. Nếu bỏ trống, ứng dụng dùng email fallback.
+   - `OPENAI_MODEL`: tên model OpenAI, ví dụ `gpt-4o-mini`.
+   - `API_KEY`: chuỗi bí mật dùng trong header `X-API-Key`.
+   - `ADMIN_USERNAME` và `ADMIN_PASSWORD`: thông tin đăng nhập Admin Portal.
+5. Bấm **Deploy**. Sau mỗi lần sửa Environment Variables, tạo deployment mới để chúng được áp dụng.
+6. Kiểm tra `https://<project>.vercel.app/health`, `/` và `/docs`. Health endpoint cần trả về `"status": "ok"` và `"database": "connected"`.
+
+### Triển khai từ Windows PowerShell bằng Vercel CLI
+
+Cài Node.js trước, sau đó chạy từ thư mục project (thư mục chứa `vercel.json`):
+
+```powershell
+npm install --global vercel
+vercel login
+vercel link
+vercel
+vercel --prod
+```
+
+`vercel` tạo Preview Deployment; `vercel --prod` triển khai Production. Nhập các Environment Variables trên Vercel Dashboard trước khi deploy. Khi cần chạy mô phỏng local bằng cấu hình Vercel, dùng `vercel dev`.
+
+Nếu cần build lại hoàn toàn sau khi thay cấu hình runtime, vào **Deployments → ... → Redeploy** và bỏ chọn dùng lại build cache. Xem **Build Logs** nếu lỗi lúc build, **Runtime Logs** nếu ứng dụng lỗi sau khi deploy.
 
 > **Lưu ý khi nộp bài:** Theo quy định nộp bài, không gửi kèm file đề bài `ITA203-Assignment.pdf` trong file nén nộp lên hệ thống.
