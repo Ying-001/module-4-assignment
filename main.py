@@ -11,7 +11,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
 from sqlalchemy.orm import Session, selectinload
 
-from database import IS_SQLITE, Base, engine, get_db
+from database import IS_SQLITE, Base, engine, ensure_order_schema, get_db
 from db_models import Order, OrderLog
 from llm_service import PLACEHOLDER_KEYS, schedule_high_priority_email
 from logging_config import logger, read_recent_logs
@@ -33,14 +33,17 @@ from security import (
     get_expected_api_key,
     verify_admin_credentials,
 )
+from time_normalizer import normalize_time_to_days
 
 BASE_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+templates.env.filters["normalize_time"] = normalize_time_to_days
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    ensure_order_schema()
     load_ml_model()
     logger.info("Ứng dụng khởi động thành công")
     yield
@@ -70,6 +73,11 @@ def _create_order_record(
     product_description: str,
     priority: str | None = None,
     order_status: str = "Pending",
+    customer_email: str | None = None,
+    customer_phone: str | None = None,
+    quantity: int = 1,
+    total_amount: float = 0,
+    payment_status: str = "Pending",
 ) -> tuple[Order, dict | None]:
     """Create an Order, auto-classify priority if omitted, and trigger email task for High priority."""
     ml_result = None
@@ -80,7 +88,12 @@ def _create_order_record(
 
     order = Order(
         customer_name=customer_name.strip(),
+        customer_email=(customer_email or "").strip() or None,
+        customer_phone=(customer_phone or "").strip() or None,
         product_description=product_description.strip(),
+        quantity=quantity,
+        total_amount=total_amount,
+        payment_status=payment_status,
         priority=resolved_priority,
         status=order_status,
     )
@@ -183,7 +196,12 @@ def ui_create_order(
     request: Request,
     background_tasks: BackgroundTasks,
     customer_name: str = Form(...),
+    customer_email: str = Form(default=""),
+    customer_phone: str = Form(default=""),
     product_description: str = Form(...),
+    quantity: int = Form(default=1),
+    total_amount: float = Form(default=0),
+    payment_status: str = Form(default="Pending"),
     priority: str = Form(default="auto"),
     order_status: str = Form(default="Pending", alias="status"),
     db: Session = Depends(get_db),
@@ -200,7 +218,12 @@ def ui_create_order(
         db=db,
         background_tasks=background_tasks,
         customer_name=customer_name,
+        customer_email=customer_email,
+        customer_phone=customer_phone,
         product_description=product_description,
+        quantity=quantity,
+        total_amount=total_amount,
+        payment_status=payment_status,
         priority=chosen_priority,
         order_status=order_status,
     )
@@ -231,6 +254,7 @@ def _apply_order_form_update(
     order_id: int,
     priority: str,
     order_status: str,
+    payment_status: str | None = None,
 ) -> Order | None:
     order = db.query(Order).filter(Order.order_id == order_id).first()
     if order is None:
@@ -241,6 +265,8 @@ def _apply_order_form_update(
         order.priority = priority
     if order_status in ("Pending", "Processing", "Completed", "Cancelled"):
         order.status = order_status
+    if payment_status in ("Pending", "Paid", "Refunded", "Failed"):
+        order.payment_status = payment_status
     db.commit()
     db.refresh(order)
 
@@ -351,7 +377,12 @@ def admin_dashboard(
     if not admin_user:
         return RedirectResponse(url="/admin/login", status_code=status.HTTP_303_SEE_OTHER)
 
-    orders = db.query(Order).order_by(Order.order_id.desc()).all()
+    orders = (
+        db.query(Order)
+        .options(selectinload(Order.logs))
+        .order_by(Order.order_id.desc())
+        .all()
+    )
     logs = db.query(OrderLog).order_by(OrderLog.id.desc()).limit(30).all()
     ml_info = load_ml_model()
     openai_key = (os.getenv("OPENAI_API_KEY") or "").strip()
@@ -365,7 +396,7 @@ def admin_dashboard(
         "openai_status": (
             "Demo / Fallback (chưa cấu hình key thật)"
             if openai_key in PLACEHOLDER_KEYS
-            else f"Connected ({os.getenv('OPENAI_MODEL', 'gpt-4o-mini')})"
+            else f"API key đã nhận ({os.getenv('OPENAI_MODEL', 'gpt-4o-mini')})"
         ),
         "api_key_masked": masked_key,
     }
@@ -392,11 +423,19 @@ def admin_update_order(
     background_tasks: BackgroundTasks,
     priority: str = Form(...),
     order_status: str = Form(..., alias="status"),
+    payment_status: str = Form(default="Pending"),
     db: Session = Depends(get_db),
 ):
     if not get_current_admin(request):
         return RedirectResponse(url="/admin/login", status_code=status.HTTP_303_SEE_OTHER)
-    order = _apply_order_form_update(db, background_tasks, order_id, priority, order_status)
+    order = _apply_order_form_update(
+        db,
+        background_tasks,
+        order_id,
+        priority,
+        order_status,
+        payment_status,
+    )
     msg = f"Admin đã cập nhật đơn #{order.order_id}" if order else "Không tìm thấy đơn hàng"
     return RedirectResponse(url=f"/admin?msg={quote_plus(msg)}", status_code=status.HTTP_303_SEE_OTHER)
 
@@ -503,7 +542,12 @@ def create_order(
         db=db,
         background_tasks=background_tasks,
         customer_name=payload.customer_name,
+        customer_email=payload.customer_email,
+        customer_phone=payload.customer_phone,
         product_description=payload.product_description,
+        quantity=payload.quantity,
+        total_amount=payload.total_amount,
+        payment_status=payload.payment_status,
         priority=payload.priority,
         order_status=payload.status,
     )

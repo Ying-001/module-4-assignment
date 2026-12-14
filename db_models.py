@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.orm import relationship
 
 from database import Base
@@ -17,7 +17,12 @@ class Order(Base):
 
     order_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     customer_name = Column(String(150), nullable=False, index=True)
+    customer_email = Column(String(255), nullable=True)
+    customer_phone = Column(String(30), nullable=True)
     product_description = Column(Text, nullable=False)
+    quantity = Column(Integer, nullable=False, default=1)
+    total_amount = Column(Numeric(12, 2), nullable=False, default=0)
+    payment_status = Column(String(30), nullable=False, default="Pending", index=True)
     priority = Column(String(20), nullable=False, index=True)  # High, Medium, Low
     status = Column(String(30), nullable=False, default="Pending", index=True)
     created_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)

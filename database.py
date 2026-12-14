@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 from sqlalchemy.pool import NullPool
+from sqlalchemy import inspect, text
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
@@ -48,6 +49,27 @@ elif IS_SERVERLESS_OR_SUPAVISOR:
 engine = create_engine(DATABASE_URL, **engine_kwargs)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
+
+
+def ensure_order_schema() -> None:
+    """Add fields used by the order management UI to existing databases."""
+    with engine.begin() as connection:
+        inspector = inspect(connection)
+        if "orders" not in inspector.get_table_names():
+            return
+
+        existing = {column["name"] for column in inspector.get_columns("orders")}
+        is_sqlite = DATABASE_URL.startswith("sqlite")
+        columns = {
+            "customer_email": "VARCHAR(255)" if is_sqlite else "VARCHAR(255)",
+            "customer_phone": "VARCHAR(30)" if is_sqlite else "VARCHAR(30)",
+            "quantity": "INTEGER NOT NULL DEFAULT 1" if is_sqlite else "INTEGER NOT NULL DEFAULT 1",
+            "total_amount": "NUMERIC(12, 2) NOT NULL DEFAULT 0" if is_sqlite else "NUMERIC(12, 2) NOT NULL DEFAULT 0",
+            "payment_status": "VARCHAR(30) NOT NULL DEFAULT 'Pending'" if is_sqlite else "VARCHAR(30) NOT NULL DEFAULT 'Pending'",
+        }
+        for name, definition in columns.items():
+            if name not in existing:
+                connection.execute(text(f'ALTER TABLE orders ADD COLUMN "{name}" {definition}'))
 
 
 def get_db():

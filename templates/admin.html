@@ -93,6 +93,28 @@
         table { width: 100%; border-collapse: collapse; font-size: 0.89rem; }
         th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
         th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; }
+        .orders-table { min-width: 1180px; table-layout: fixed; }
+        .orders-table th:nth-child(1), .orders-table td:nth-child(1) { width: 90px; }
+        .orders-table th:nth-child(2), .orders-table td:nth-child(2) { width: 170px; }
+        .orders-table th:nth-child(3), .orders-table td:nth-child(3) { width: 180px; }
+        .orders-table th:nth-child(4), .orders-table td:nth-child(4) { width: 80px; }
+        .orders-table th:nth-child(5), .orders-table td:nth-child(5) { width: 110px; }
+        .orders-table th:nth-child(6), .orders-table td:nth-child(6) { width: 100px; }
+        .orders-table th:nth-child(7), .orders-table td:nth-child(7) { width: 110px; }
+        .orders-table th:nth-child(8), .orders-table td:nth-child(8) { width: 100px; }
+        .orders-table th:nth-child(9), .orders-table td:nth-child(9) { width: 240px; }
+        .orders-table th:nth-child(10), .orders-table td:nth-child(10) { width: 100px; }
+        .email-preview {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px;
+            font-size: 0.78rem;
+            max-height: 220px;
+            overflow: auto;
+            white-space: pre-wrap;
+        }
+        .muted-text { color: #64748b; font-size: 0.82rem; }
         .badge {
             display: inline-block;
             padding: 3px 9px;
@@ -207,25 +229,60 @@
         <section class="card">
             <h2>Quản lý toàn bộ Đơn hàng</h2>
             <div style="overflow-x: auto;">
-                <table>
+                <table class="orders-table">
                     <thead>
                         <tr>
-                            <th>ID</th>
+                            <th>Đơn</th>
                             <th>Khách hàng</th>
-                            <th>Mô tả sản phẩm</th>
-                            <th>Priority</th>
-                            <th>Status</th>
-                            <th>Thao tác Admin</th>
+                            <th>Sản phẩm</th>
+                            <th>Tổng</th>
+                            <th>Ưu tiên</th>
+                            <th>Thanh toán</th>
+                            <th>Trạng thái</th>
+                            <th>Ngày</th>
+                            <th>Email xác nhận</th>
+                            <th>Sửa</th>
                         </tr>
                     </thead>
                     <tbody>
                     {% for order in orders %}
                         <tr>
-                            <td>#{{ order.order_id }}</td>
-                            <td><strong>{{ order.customer_name }}</strong></td>
-                            <td>{{ order.product_description }}</td>
+                            <td>
+                                <strong>#{{ order.order_id }}</strong>
+                            </td>
+                            <td>
+                                <strong>{{ order.customer_name }}</strong>
+                                {% if order.customer_email %}<div class="muted-text">{{ order.customer_email }}</div>{% endif %}
+                                {% if order.customer_phone %}<div class="muted-text">{{ order.customer_phone }}</div>{% endif %}
+                            </td>
+                            <td>
+                                {{ order.product_description | normalize_time }}
+                                <div class="muted-text">SL: {{ order.quantity }}</div>
+                            </td>
+                            <td>{{ "{:,.0f}".format(order.total_amount or 0) }} đ</td>
                             <td><span class="badge badge-{{ order.priority }}">{{ order.priority }}</span></td>
+                            <td>{{ order.payment_status }}</td>
                             <td>{{ order.status }}</td>
+                            <td>
+                                {% if order.created_at %}
+                                    {{ order.created_at.strftime('%Y-%m-%d') }}<br>
+                                    <span class="muted-text">{{ order.created_at.strftime('%H:%M') }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% set latest_log = order.logs[0] if order.logs else none %}
+                                {% if latest_log and latest_log.status in ['completed', 'fallback'] %}
+                                    <div class="muted-text">
+                                        <strong>To:</strong> {{ order.customer_email or 'Chưa có email' }}
+                                    </div>
+                                    {% if latest_log.email_subject %}
+                                        <div class="muted-text"><strong>{{ latest_log.email_subject }}</strong></div>
+                                    {% endif %}
+                                    <div class="email-preview">{{ latest_log.email_content or '' }}</div>
+                                {% else %}
+                                    <span class="muted-text">Chưa có email</span>
+                                {% endif %}
+                            </td>
                             <td>
                                 <div class="inline-form">
                                     <form method="post" action="/admin/orders/{{ order.order_id }}/update" class="inline-form">
@@ -240,6 +297,12 @@
                                             <option value="Completed" {% if order.status == 'Completed' %}selected{% endif %}>Completed</option>
                                             <option value="Cancelled" {% if order.status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
                                         </select>
+                                        <select name="payment_status">
+                                            <option value="Pending" {% if order.payment_status == 'Pending' %}selected{% endif %}>Pending</option>
+                                            <option value="Paid" {% if order.payment_status == 'Paid' %}selected{% endif %}>Paid</option>
+                                            <option value="Refunded" {% if order.payment_status == 'Refunded' %}selected{% endif %}>Refunded</option>
+                                            <option value="Failed" {% if order.payment_status == 'Failed' %}selected{% endif %}>Failed</option>
+                                        </select>
                                         <button type="submit" class="btn btn-save">Lưu</button>
                                     </form>
                                     <form method="post" action="/admin/orders/{{ order.order_id }}/redraft">
@@ -252,7 +315,7 @@
                             </td>
                         </tr>
                     {% else %}
-                        <tr><td colspan="6" style="text-align:center; color:#64748b;">Chưa có đơn hàng nào.</td></tr>
+                        <tr><td colspan="10" style="text-align:center; color:#64748b;">Chưa có đơn hàng nào.</td></tr>
                     {% endfor %}
                     </tbody>
                 </table>

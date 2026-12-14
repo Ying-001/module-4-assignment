@@ -206,8 +206,30 @@
                 <label for="customer_name">Tên khách hàng</label>
                 <input id="customer_name" type="text" name="customer_name" placeholder="Ví dụ: Nguyễn Văn A" required>
 
+                <div class="row-2">
+                    <div>
+                        <label for="customer_email">Email khách hàng</label>
+                        <input id="customer_email" type="text" name="customer_email" placeholder="khachhang@example.com">
+                    </div>
+                    <div>
+                        <label for="customer_phone">Số điện thoại</label>
+                        <input id="customer_phone" type="text" name="customer_phone" placeholder="0987654321">
+                    </div>
+                </div>
+
                 <label for="product_description">Mô tả đơn hàng (AI sẽ phân tích nội dung này)</label>
                 <textarea id="product_description" name="product_description" placeholder="Ví dụ: Khẩn cấp: Giao gấp thiết bị server bị hỏng trong 2 giờ cho khách VIP" required></textarea>
+
+                <div class="row-2">
+                    <div>
+                        <label for="quantity">Số lượng</label>
+                        <input id="quantity" type="number" name="quantity" value="1" min="1" required>
+                    </div>
+                    <div>
+                        <label for="total_amount">Tổng tiền (VND)</label>
+                        <input id="total_amount" type="number" name="total_amount" value="0" min="0" step="1000">
+                    </div>
+                </div>
 
                 <div class="row-2">
                     <div>
@@ -226,6 +248,15 @@
                             <option value="Processing">Processing</option>
                             <option value="Completed">Completed</option>
                             <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="payment_status">Thanh toán</label>
+                        <select id="payment_status" name="payment_status">
+                            <option value="Pending" selected>Pending</option>
+                            <option value="Paid">Paid</option>
+                            <option value="Refunded">Refunded</option>
+                            <option value="Failed">Failed</option>
                         </select>
                     </div>
                 </div>
@@ -298,7 +329,7 @@
                     <tr>
                         <td>#{{ order.order_id }}</td>
                         <td><strong>{{ order.customer_name }}</strong></td>
-                        <td>{{ order.product_description }}</td>
+                        <td>{{ order.product_description | normalize_time }}</td>
                         <td><span class="badge badge-{{ order.priority }}">{{ order.priority }}</span></td>
                         <td><span class="badge badge-status">{{ order.status }}</span></td>
                         <td>

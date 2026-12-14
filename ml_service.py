@@ -4,6 +4,7 @@ import pickle
 from pathlib import Path
 
 from logging_config import logger
+from time_normalizer import normalize_time_to_days
 
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "models" / "order_priority_model.pkl"
@@ -40,8 +41,9 @@ def predict_priority(product_description: str) -> dict:
     model_name = str(artifact.get("model_name", "tfidf_classifier"))
 
     cleaned = product_description.strip()
-    predicted = str(pipeline.predict([cleaned])[0])
-    proba_values = pipeline.predict_proba([cleaned])[0]
+    normalized = normalize_time_to_days(cleaned)
+    predicted = str(pipeline.predict([normalized])[0])
+    proba_values = pipeline.predict_proba([normalized])[0]
     probabilities = {
         str(label): round(float(prob), 4)
         for label, prob in zip(classes, proba_values)

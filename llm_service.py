@@ -54,6 +54,7 @@ def generate_high_priority_email(order: Order) -> tuple[str, str, str, str, str 
         "Hãy soạn một email phản hồi chuyên nghiệp, lịch sự bằng tiếng Việt cho đơn hàng có mức độ ưu tiên CAO (High).\n"
         f"- Mã đơn hàng: #{order.order_id}\n"
         f"- Tên khách hàng: {order.customer_name}\n"
+        f"- Email khách hàng: {order.customer_email or 'Chưa cung cấp'}\n"
         f"- Mô tả đơn hàng: {order.product_description}\n"
         f"- Trạng thái hiện tại: {order.status}\n\n"
         "Định dạng phản hồi:\n"

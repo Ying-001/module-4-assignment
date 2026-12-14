@@ -10,6 +10,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, classification_report
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
+from time_normalizer import normalize_time_to_days
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_PATH = BASE_DIR / "data" / "orders_dataset.csv"
@@ -26,7 +27,7 @@ def load_dataset(csv_path: Path) -> tuple[list[str], list[str]]:
             desc = (row.get("product_description") or "").strip()
             prio = (row.get("priority") or "").strip()
             if desc and prio:
-                descriptions.append(desc)
+                descriptions.append(normalize_time_to_days(desc))
                 priorities.append(prio)
     return descriptions, priorities
 
