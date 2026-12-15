@@ -4,7 +4,7 @@ import pickle
 from pathlib import Path
 
 from logging_config import logger
-from time_normalizer import normalize_time_to_days
+from time_normalizer import normalize_time_to_days, priority_from_delivery_days
 
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "models" / "order_priority_model.pkl"
@@ -35,14 +35,20 @@ def load_ml_model() -> dict:
 
 
 def predict_priority(product_description: str) -> dict:
+    cleaned = product_description.strip()
+    time_priority = priority_from_delivery_days(cleaned)
+
     artifact = load_ml_model()
     pipeline = artifact["pipeline"]
     classes = artifact.get("classes") or list(pipeline.classes_)
     model_name = str(artifact.get("model_name", "tfidf_classifier"))
 
-    cleaned = product_description.strip()
     normalized = normalize_time_to_days(cleaned)
     predicted = str(pipeline.predict([normalized])[0])
+    if time_priority is not None:
+        predicted = time_priority
+        model_name = "delivery_time_rule"
+
     proba_values = pipeline.predict_proba([normalized])[0]
     probabilities = {
         str(label): round(float(prob), 4)

@@ -25,7 +25,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from api.index import app as vercel_app  # noqa: E402
 from database import engine  # noqa: E402
 from main import app  # noqa: E402
-from time_normalizer import normalize_time_to_days  # noqa: E402
+from time_normalizer import normalize_time_to_days, priority_from_delivery_days  # noqa: E402
 
 HEADERS = {"X-API-Key": "test-secret-key"}
 
@@ -33,8 +33,16 @@ HEADERS = {"X-API-Key": "test-secret-key"}
 def run_all_tests() -> None:
     assert normalize_time_to_days("Giao trong 2 năm") == "Giao trong 730 ngày"
     assert normalize_time_to_days("Giao trong 12 tháng") == "Giao trong 360 ngày"
+    assert normalize_time_to_days("Cần nhận trong 24 giờ") == "Cần nhận trong 1 ngày"
     assert normalize_time_to_days("Cần nhận trong 48 giờ") == "Cần nhận trong 2 ngày"
-    assert normalize_time_to_days("Giao trong 1 tuần") == "Giao trong 7 ngày"
+    assert normalize_time_to_days("Giao trong 7 ngày") == "Giao trong 1 tuần"
+    assert normalize_time_to_days("Giao trong 1 tuần") == "Giao trong 1 tuần"
+    assert priority_from_delivery_days("Giao trong 2 ngày") == "High"
+    assert priority_from_delivery_days("Giao trong 24 giờ") == "High"
+    assert priority_from_delivery_days("Giao trong 3-7 ngày") == "Medium"
+    assert priority_from_delivery_days("Giao trong 5 ngày") == "Medium"
+    assert priority_from_delivery_days("Giao trong 1 tuần") == "Medium"
+    assert priority_from_delivery_days("Giao trong 10 ngày") == "Low"
 
     assert vercel_app is app, "Vercel entrypoint must expose the FastAPI app"
 
